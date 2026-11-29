@@ -30,6 +30,8 @@ internal fun DiagnosticsSettingsSection() {
     val context = LocalContext.current
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    // 系统没有文件选择器时，用应用自己的目录列表；null 表示没在挑。
+    var folderPicker by remember { mutableStateOf<List<LogExport.Volume>?>(null) }
 
     /** 在后台线程跑 [work]，回到界面线程交结果。 */
     fun background(work: () -> Pair<String, Boolean>) {
@@ -90,8 +92,9 @@ internal fun DiagnosticsSettingsSection() {
                 text = stringResource(R.string.settings_diag_save_as),
                 enabled = !busy,
                 onClick = {
-                    // 安卓 4.4 起有系统的「另存为」界面，让用户自己挑目录；更早的版本没有，直接写 /sdcard/OpenHC/。
-                    if (LogExport.canSaveToChosenFolder()) {
+                    // 系统有「另存为」界面就让用户自己挑目录；没有（老车机常被 ROM 裁掉）就改用
+                    // 应用自己的目录列表，把能写的位置列出来让车主挑。两种情况都不偷偷改写到固定目录。
+                    if (LogExport.hasChosenFolderUi(context)) {
                         val intent = LogExport.saveIntent()
                         if (intent != null) {
                             note = null
@@ -99,9 +102,33 @@ internal fun DiagnosticsSettingsSection() {
                             return@ActionButton
                         }
                     }
-                    background { LogExport.saveToLegacyDir(context.applicationContext) to false }
+                    val volumes = LogExport.writableVolumes(context)
+                    if (volumes.isEmpty()) {
+                        note = context.getString(R.string.settings_log_save_as_unavailable) to true
+                        return@ActionButton
+                    }
+                    folderPicker = volumes
                 },
             )
+            folderPicker?.let { volumes ->
+                for (volume in volumes) {
+                    ActionButton(
+                        text = "${volume.label}  ${volume.dir.absolutePath}",
+                        enabled = !busy,
+                        onClick = {
+                            folderPicker = null
+                            val app = context.applicationContext
+                            background { LogExport.saveToVolume(app, volume) to false }
+                        },
+                    )
+                }
+                ActionButton(
+                    text = stringResource(R.string.settings_log_picker_cancel),
+                    enabled = !busy,
+                    onClick = { folderPicker = null },
+                )
+            }
+            note?.let { (text, warn) -> RowNote(text, warn) }
         }
 
         GroupRow(spacing = 8.dp) {

@@ -21,6 +21,12 @@
     <string name="log_export_cancelled">没有选保存位置，日志没导出</string>
     <string name="log_export_empty">日志还是空的，没有可导出的内容</string>
     <string name="log_export_failed">导出失败：%1$s</string>
+    <!-- 车机没有系统的文件选择器时，由应用自己列出能写的目录让车主挑 -->
+    <string name="settings_log_save_as_unavailable">车机上找不到能写的目录，只能用上面的「导出」</string>
+    <string name="settings_log_picker_cancel">取消</string>
+    <string name="settings_log_volume_internal">内部存储</string>
+    <string name="settings_log_volume_sdcard">外置 SD 卡</string>
+    <string name="settings_log_volume_usb">U 盘</string>
 
     <!-- 蓝牙自检：不开连接、不连手机，直接把「开 RFCOMM 监听」这件事试一遍 -->
     <string name="settings_bt_test">蓝牙自检</string>

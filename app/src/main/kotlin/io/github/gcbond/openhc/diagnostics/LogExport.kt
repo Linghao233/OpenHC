@@ -38,7 +38,7 @@ internal object LogExport {
 
     /**
      * 「另存为」界面的 intent，交给 `rememberLauncherForActivityResult` 拉起，让用户挑目录。
-     * 返回 null 表示这个系统没有这个界面（调用方改用 [saveToLegacyDir]）。
+     * 返回 null 表示这个系统没有这个界面（调用方改用 [writableVolumes] + [saveToVolume]）。
      */
     fun saveIntent(): Intent? {
         if (!canSaveToChosenFolder()) return null
@@ -46,6 +46,91 @@ internal object LogExport {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/plain"
             putExtra(Intent.EXTRA_TITLE, DiagnosticsExport.fileName())
+        }
+    }
+
+    /**
+     * 这个系统上「另存为」界面是不是真的能用。
+     *
+     * 光看版本号不够：不少车机 ROM（比如 GM-W 的阿里云 OS）系统明明是 4.4 以上，却把
+     * `com.android.documentsui` 整个裁掉了，这时 `ACTION_CREATE_DOCUMENT` 没人接，拉起来只会失败。
+     * 所以除了版本号，还要用 PackageManager 真查一遍有没有应用能处理这个 intent。
+     */
+    fun hasChosenFolderUi(context: Context): Boolean {
+        val intent = saveIntent() ?: return false
+        return context.packageManager.resolveActivity(intent, 0) != null
+    }
+
+    /** 一个能写的存储位置：给车主看的名字 + 实际路径。 */
+    class Volume(val label: String, val dir: File)
+
+    /**
+     * 列出车机上所有「真的能写进去」的存储位置，给没有系统文件选择器的车机用。
+     *
+     * 顺序就是车主最可能想存的顺序：内部存储 → 外置 SD 卡 → U 盘。
+     * 判据是真写一个探针文件，光看挂载点不够（U 盘口常常挂着但没插盘）。
+     */
+    @Suppress("DEPRECATION")
+    fun writableVolumes(context: Context): List<Volume> {
+        val primary = Environment.getExternalStorageDirectory() ?: return emptyList()
+        val candidates = mutableListOf<Pair<String, File>>()
+        candidates += context.getString(R.string.settings_log_volume_internal) to primary
+        // 外置 SD 卡在安卓 4.x 上通常挂在 /storage/sdcard1，个别 ROM 是 sdcard2。
+        for (i in 1..2) {
+            candidates += context.getString(R.string.settings_log_volume_sdcard) to File("/storage/sdcard$i")
+        }
+        candidates += context.getString(R.string.settings_log_volume_usb) to File("/storage/usbotg")
+        candidates += context.getString(R.string.settings_log_volume_usb) to File("/storage/usbhost1")
+        candidates += context.getString(R.string.settings_log_volume_usb) to File("/storage/udisk")
+        // 有些车机把外置卡挂在自己的目录下，跟着主存储走。
+        candidates += context.getString(R.string.settings_log_volume_sdcard) to File(primary, "external_sd")
+
+        val seen = mutableSetOf<String>()
+        return candidates.mapNotNull { (label, dir) ->
+            val canonical = try {
+                dir.canonicalPath
+            } catch (e: IOException) {
+                dir.absolutePath
+            }
+            if (!seen.add(canonical)) return@mapNotNull null
+            if (!writable(dir)) return@mapNotNull null
+            Volume(label, dir)
+        }
+    }
+
+    /** 这个目录是不是真的能写（不只是存在）。 */
+    private fun writable(dir: File): Boolean = try {
+        if (dir.isDirectory) {
+            val probe = File(dir, ".openhc-write-test")
+            probe.writeText("1")
+            probe.delete()
+            true
+        } else {
+            false
+        }
+    } catch (e: IOException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    /**
+     * 写到车主挑的目录下的 `OpenHC/` 子目录里（不直接扔在根上，免得和车机自己的文件混在一起）。
+     * 返回给用户看的一句话。
+     */
+    fun saveToVolume(context: Context, volume: Volume): String {
+        val text = DiagnosticsExport.reportText(context)
+        if (text.isEmpty()) return context.getString(R.string.log_export_empty)
+        return try {
+            val dir = File(volume.dir, LEGACY_DIR)
+            if (!dir.exists() && !dir.mkdirs()) return context.getString(R.string.log_export_failed, "建不了目录 ${dir.absolutePath}")
+            val target = File(dir, DiagnosticsExport.fileName())
+            target.writeText(text, Charsets.UTF_8)
+            context.getString(R.string.log_export_done, target.absolutePath)
+        } catch (e: IOException) {
+            context.getString(R.string.log_export_failed, e.message ?: e.javaClass.simpleName)
+        } catch (e: SecurityException) {
+            context.getString(R.string.log_export_failed, e.message ?: e.javaClass.simpleName)
         }
     }
 

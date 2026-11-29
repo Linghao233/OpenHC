@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import io.github.gcbond.openhc.R
 import io.github.gcbond.openhc.diagnostics.DiagnosticsExport
 import io.github.gcbond.openhc.diagnostics.LogExport
+import io.github.gcbond.openhc.diagnostics.LogRecorder
 
 /**
  * 设置页「诊断」一组：
@@ -29,20 +30,28 @@ import io.github.gcbond.openhc.diagnostics.LogExport
 internal fun DiagnosticsSettingsSection() {
     val context = LocalContext.current
     var busy by remember { mutableStateOf(false) }
+    // 三个动作各用各的提示：共用一份的话，点「清空」会同时显示在「导出」「另存」下面。
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var saveNote by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var clearNote by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     // 系统没有文件选择器时，用应用自己的目录列表；null 表示没在挑。
     var folderPicker by remember { mutableStateOf<List<LogExport.Volume>?>(null) }
 
-    /** 在后台线程跑 [work]，回到界面线程交结果。 */
-    fun background(work: () -> Pair<String, Boolean>) {
+    /**
+     * 在后台线程跑 [work]，回到界面线程把结果交给 [deliver]。
+     * 每行传自己的 deliver，免得一个按钮的提示显示到别的行下面。
+     */
+    fun background(deliver: (Pair<String, Boolean>) -> Unit, work: () -> Pair<String, Boolean>) {
         busy = true
         note = null
+        saveNote = null
+        clearNote = null
         val main = Handler(Looper.getMainLooper())
         Thread({
             val result = work()
             main.post {
                 busy = false
-                note = result
+                deliver(result)
             }
         }, "OpenHC-DiagExport").start()
     }
@@ -56,7 +65,7 @@ internal fun DiagnosticsSettingsSection() {
             return@rememberLauncherForActivityResult
         }
         val app = context.applicationContext
-        background { LogExport.finishSave(app, uri) to false }
+        background({ saveNote = it }) { LogExport.finishSave(app, uri) to false }
     }
 
     SettingsGroup(stringResource(R.string.settings_group_diagnostics)) {
@@ -73,7 +82,7 @@ internal fun DiagnosticsSettingsSection() {
                 enabled = !busy,
                 onClick = {
                     val app = context.applicationContext
-                    background {
+                    background({ note = it }) {
                         when (val result = DiagnosticsExport.export(app)) {
                             is DiagnosticsExport.Result.Saved ->
                                 app.getString(R.string.settings_diag_saved, result.location) to false
@@ -118,7 +127,7 @@ internal fun DiagnosticsSettingsSection() {
                         onClick = {
                             folderPicker = null
                             val app = context.applicationContext
-                            background { LogExport.saveToVolume(app, volume) to false }
+                            background({ saveNote = it }) { LogExport.saveToVolume(app, volume) to false }
                         },
                     )
                 }
@@ -128,7 +137,7 @@ internal fun DiagnosticsSettingsSection() {
                     onClick = { folderPicker = null },
                 )
             }
-            note?.let { (text, warn) -> RowNote(text, warn) }
+            saveNote?.let { (text, warn) -> RowNote(text, warn) }
         }
 
         GroupRow(spacing = 8.dp) {
@@ -138,7 +147,7 @@ internal fun DiagnosticsSettingsSection() {
                 enabled = !busy,
                 onClick = {
                     val app = context.applicationContext
-                    background {
+                    background({ note = it }) {
                         if (LogExport.share(app)) {
                             app.getString(R.string.settings_diag_share) to false
                         } else {
@@ -147,6 +156,27 @@ internal fun DiagnosticsSettingsSection() {
                     }
                 },
             )
+        }
+
+        // 清空日志：日志一直自动记（超过上限会自动清），想自己清一遍时用这个。
+        GroupRow(spacing = 8.dp) {
+            RowHeader(stringResource(R.string.settings_diag_clear), stringResource(R.string.settings_diag_clear_hint))
+            ActionButton(
+                text = stringResource(R.string.settings_diag_clear_button),
+                enabled = !busy,
+                onClick = {
+                    background({ clearNote = it }) {
+                        val freed = LogRecorder.clear()
+                        val text = if (freed <= 0) {
+                            context.getString(R.string.settings_diag_clear_empty)
+                        } else {
+                            context.getString(R.string.settings_diag_cleared, freed / 1024)
+                        }
+                        text to false
+                    }
+                },
+            )
+            clearNote?.let { (text, warn) -> RowNote(text, warn) }
         }
     }
 }

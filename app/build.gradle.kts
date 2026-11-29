@@ -60,8 +60,8 @@ android {
         // （热点模式下提醒鸿蒙 2.0 的手机只能用直连）。设置页的「无线方式」照旧，两边是同一项；选着「车机自带热点」
         // 时不显示这个图标，免得一键把配置顶掉。另外热点 BSSID 像没烧录的默认值时在诊断日志里写明原因。
         // 不做自动切换：开热点时系统已把车机 WiFi 关了，建直连组却要求 WiFi 开着，自动切必然失败（实测踩过）。
-        versionCode = 404
-        versionName = "0.3.4-android6"
+        versionCode = 405
+        versionName = "0.3.5-android6"
     }
 
     sourceSets {

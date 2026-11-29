@@ -21,6 +21,12 @@
     <string name="log_export_cancelled">没有选保存位置，日志没导出</string>
     <string name="log_export_empty">日志还是空的，没有可导出的内容</string>
     <string name="log_export_failed">导出失败：%1$s</string>
+    <!-- 清空日志：日志一直自动记，想自己清一遍时用 -->
+    <string name="settings_diag_clear">清空日志</string>
+    <string name="settings_diag_clear_hint">日志会一直自动记（超过 5 MB 会自动清空重记）。想现在就清掉、从头记一次时点这个。</string>
+    <string name="settings_diag_clear_button">清空</string>
+    <string name="settings_diag_cleared">日志已清空（清掉 %1$d KB），之后会重新开始记</string>
+    <string name="settings_diag_clear_empty">日志本来就是空的</string>
     <!-- 车机没有系统的文件选择器时，由应用自己列出能写的目录让车主挑 -->
     <string name="settings_log_save_as_unavailable">车机上找不到能写的目录，只能用上面的「导出」</string>
     <string name="settings_log_picker_cancel">取消</string>

@@ -29,6 +29,8 @@ import kotlin.concurrent.withLock
  *   普通应用本来就只读得到自己的日志，安卓 7.0 起再按本进程号过滤一遍；OpenHC 自己的标签已经直接记了，跳过
  *   （[DiagnosticsReport.writtenDirectly]）。`logcat` 子进程意外退出时隔几秒重启，最多 [MAX_RESTARTS] 次。
  * - 文件满 [MAX_FILE_BYTES] 就换成 [PREVIOUS]（旧的删掉），最多两份。
+ * - 两份加起来超过 [MAX_TOTAL_BYTES] 时直接整份清空重来：老车机存储就几 GB，日志不能无限占地方，
+ *   车主也不会天天手动清。清空前会在新文件头上记一行说明，免得下次看到日志以为是应用丢了记录。
  * - 启动时把系统崩溃缓冲里本应用的记录（上次崩溃的堆栈）存进 [CRASH]。
  *
  * 线程：两个后台线程（写文件、读 `logcat`）；[flush] 和读文件的方法可在任意线程调。
@@ -42,6 +44,14 @@ internal object LogRecorder {
     const val PREVIOUS = "log.1.txt"
     const val CRASH = "crash.txt"
     const val MAX_FILE_BYTES = 2L * 1024 * 1024
+
+    /**
+     * 两份日志加起来的上限。到了就整份清空重来，不再往下堆。
+     *
+     * 2 MB × 2 份再加崩溃记录，留点余量定在 5 MB：车机存储通常只有几 GB，日志占太多会把车机别的功能挤坏，
+     * 而一次连接问题要看的现场一般也就几十 KB，5 MB 足够复盘。
+     */
+    const val MAX_TOTAL_BYTES = 5L * 1024 * 1024
     private const val MAX_CRASH_BYTES = 256 * 1024
     private const val MAX_RESTARTS = 20
     private const val RESTART_DELAY_MS = 5_000L
@@ -88,6 +98,40 @@ internal object LogRecorder {
 
     /** 上次启动时读到的崩溃记录文件（没有就 null）。 */
     fun crashFile(): File? = dir?.let { File(it, CRASH) }?.takeIf { it.isFile && it.length() > 0 }
+
+    /** 日志现在一共占多少字节（两份日志加崩溃记录）。 */
+    fun totalBytes(): Long {
+        val d = dir ?: return 0L
+        return listOf(CURRENT, PREVIOUS, CRASH).sumOf { File(d, it).length() }
+    }
+
+    /**
+     * 清空日志：两份日志和崩溃记录都删掉，然后重新开一个空文件接着记。
+     *
+     * 必须重开文件：正在写的线程还握着被删掉那个文件的句柄，光删不重开的话，后面的日志会写进一个
+     * 谁都看不到的文件里（占着空间还读不出来）。返回清掉了多少字节。
+     */
+    fun clear(): Long = synchronized(fileLock) {
+        val d = dir ?: return 0L
+        val freed = totalBytes()
+        try {
+            writer?.close()
+        } catch (e: IOException) {
+            // 关不掉也接着删。
+        }
+        writer = null
+        File(d, CURRENT).delete()
+        File(d, PREVIOUS).delete()
+        File(d, CRASH).delete()
+        written = 0L
+        writer = try {
+            BufferedWriter(OutputStreamWriter(FileOutputStream(File(d, CURRENT), false), Charsets.UTF_8))
+        } catch (e: IOException) {
+            Log.w(TAG, "清空后打不开诊断日志文件：${e.message}")
+            null
+        }
+        freed
+    }
 
     /** 把队列里和缓冲里还没写进文件的行写进去（导出前调）。 */
     fun flush() {
@@ -219,6 +263,11 @@ internal object LogRecorder {
     private fun writeLine(line: String) {
         val w = writer ?: return
         try {
+            // 两份加起来已经到上限：整份清空重来，别让日志把车机存储吃光。
+            if (totalBytes() >= MAX_TOTAL_BYTES) {
+                wipeForCap()
+                return writeLine(line)
+            }
             w.write(line)
             w.write("\n")
             written += line.toByteArray(Charsets.UTF_8).size + 1L
@@ -227,6 +276,39 @@ internal object LogRecorder {
             // 写满或者文件出问题：丢这一行，下一行再试。
         }
     }
+
+    /**
+     * 调用时持有 [fileLock]。总量到上限时整份清空：删掉两份日志和崩溃记录，重开空文件，
+     * 并在新文件头上记一行，让下次看日志的人知道这里断过一次。
+     */
+    private fun wipeForCap() {
+        val d = dir ?: return
+        try {
+            writer?.close()
+        } catch (e: IOException) {
+            // 关不掉也接着删。
+        }
+        writer = null
+        File(d, CURRENT).delete()
+        File(d, PREVIOUS).delete()
+        File(d, CRASH).delete()
+        written = 0L
+        writer = try {
+            BufferedWriter(OutputStreamWriter(FileOutputStream(File(d, CURRENT), false), Charsets.UTF_8))
+        } catch (e: IOException) {
+            Log.w(TAG, "日志到上限后打不开新文件：${e.message}")
+            return
+        }
+        val note = markLine("日志超过 ${MAX_TOTAL_BYTES / 1024 / 1024} MB，已自动清空重记")
+        try {
+            writer?.write(note)
+            writer?.write("\n")
+            written = note.toByteArray(Charsets.UTF_8).size + 1L
+        } catch (e: IOException) {
+            // 写不进去就算了，下一行照写。
+        }
+    }
+
 
     /** 调用时持有 [fileLock]。 */
     private fun openWriter() {

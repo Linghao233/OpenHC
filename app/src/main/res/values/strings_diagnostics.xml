@@ -21,4 +21,28 @@
     <string name="log_export_cancelled">没有选保存位置，日志没导出</string>
     <string name="log_export_empty">日志还是空的，没有可导出的内容</string>
     <string name="log_export_failed">导出失败：%1$s</string>
+
+    <!-- 蓝牙自检：不开连接、不连手机，直接把「开 RFCOMM 监听」这件事试一遍 -->
+    <string name="settings_bt_test">蓝牙自检</string>
+    <string name="settings_bt_test_summary">连不上时先点这个：试一遍车机给不给开蓝牙监听，把结果发出来就能判断是车机限制还是别的原因。</string>
+    <string name="settings_bt_test_button">开始自检</string>
+    <string name="settings_bt_test_running">正在自检，请稍等…</string>
+    <string name="settings_bt_test_failed">自检出错：%1$s</string>
+
+    <!-- 让车机连这台手机：车机主动去连手机的蓝牙控制服务（RFCOMM 客户端方向） -->
+    <string name="settings_reconnect_phone">让车机连这台手机</string>
+    <string name="settings_reconnect_phone_hint">车机开不了蓝牙监听时用这个：车机主动去连手机。先选一台已配对的手机，也可以直接填手机的蓝牙地址。</string>
+    <string name="settings_reconnect_phone_value">选手机</string>
+    <string name="settings_reconnect_phone_dialog_hint">点下面的手机开始连。连上后车机会开热点、手机按提示投屏；第一次连要在手机上输入车机显示的连接码。</string>
+    <string name="settings_reconnect_phone_none">车机蓝牙里还没有配对的手机。先在车机自带的「蓝牙音乐」里配一台，或者直接在下面填地址。</string>
+    <string name="settings_reconnect_phone_manual">也可以直接填手机的蓝牙地址：</string>
+    <string name="settings_reconnect_phone_dialing">正在连 %1$s…</string>
+    <string name="settings_reconnect_phone_dial">连接</string>
+    <string name="settings_tools_cancel">取消</string>
+
+    <!-- 查看连接日志 -->
+    <string name="settings_log_view">查看连接日志</string>
+    <string name="settings_log_view_hint">直接在车机上看最近记下的连接过程，不用先导出。</string>
+    <string name="settings_log_view_button">查看</string>
+    <string name="settings_log_empty">日志还是空的。</string>
 </resources>

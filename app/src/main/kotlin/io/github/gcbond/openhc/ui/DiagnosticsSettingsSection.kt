@@ -58,6 +58,8 @@ internal fun DiagnosticsSettingsSection() {
     }
 
     SettingsGroup(stringResource(R.string.settings_group_diagnostics)) {
+        LogViewRow()
+
         GroupRow(spacing = 8.dp) {
             RowHeader(
                 stringResource(R.string.settings_diag_export),

@@ -65,6 +65,7 @@ internal fun SettingsScreen(
     screen: ScreenSpec,
     systemBluetoothAddress: String?,
     onReadCandidates: () -> List<BluetoothAddressCandidate>,
+    onReconnectPhone: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val wireless = rememberWirelessSettingsState()
@@ -78,7 +79,7 @@ internal fun SettingsScreen(
         val side = if (maxWidth >= Dimens.WIDE_PAGE_MIN) Dimens.PageSide else Dimens.PageSideNarrow
         val rail = maxWidth - side * 2 >= RAIL_MIN
         val content: @Composable ColumnScope.(SettingsCategory) -> Unit = { category ->
-            CategoryContent(category, settings, screen, systemBluetoothAddress, onReadCandidates, wireless)
+            CategoryContent(category, settings, screen, systemBluetoothAddress, onReadCandidates, onReconnectPhone, wireless)
         }
         CompositionLocalProvider(LocalCompact provides compact) {
             Column(
@@ -171,6 +172,7 @@ private fun CategoryContent(
     screen: ScreenSpec,
     systemBluetoothAddress: String?,
     onReadCandidates: () -> List<BluetoothAddressCandidate>,
+    onReconnectPhone: (String) -> Unit,
     wireless: WirelessSettingsState,
 ) {
     when (category) {
@@ -179,6 +181,8 @@ private fun CategoryContent(
             WiredOnlySetting(wireless)
             WirelessModeSetting(wireless)
             BluetoothAddressSection(settings, systemBluetoothAddress, onReadCandidates)
+            BluetoothSelfTestRow()
+            ReconnectPhoneRow(onReconnectPhone)
             LePairingSetting()
             UsbAutoConnectSettingsSection()
             RestoreWifiSetting()

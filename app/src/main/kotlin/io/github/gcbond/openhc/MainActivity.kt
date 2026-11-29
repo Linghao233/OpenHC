@@ -417,6 +417,11 @@ private fun AppRoot(
                 systemBluetooth,
                 // 「自动读取」按钮：用户手动触发，把所有来源的候选值都列出来让车主挑（首次打开时车机可能还没初始化好）。
                 onReadCandidates = { DeviceInfo.bluetoothAddressCandidates(context) },
+                // 「让车机连这台手机」：先回首页（连接码、进度都在首页显示），再让车机主动拨这台手机。
+                onReconnectPhone = { address ->
+                    screen = Screen.HOME
+                    wireless.reconnectPhone(address, "设置页手动选手机")
+                },
                 onBack = closeSettings,
             )
         }

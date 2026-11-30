@@ -29,11 +29,11 @@ class WirelessPreferences(context: Context) {
         set(value) = prefs.edit { putBoolean(KEY_CONNECT_ON_BLUETOOTH, value) }
 
     /**
-     * 首页显示「快速连接」按钮（默认关）：开着时首页在「开始连接」左边多一个「快速连接」，一点就拨上次连成功的那台手机。
-     * 有些车机（例如广播被系统拦掉的定制 ROM）走不通车机主动拨号，留着这个按钮只会让人点了失败，默认不显示。
+     * 首页显示「快速连接」按钮（默认开）：开着时首页在「开始连接」左边多一个「快速连接」，一点就拨上次连成功的那台手机。
+     * 有些车机（例如广播被系统拦掉的定制 ROM）走不通车机主动拨号，那就去设置里把这个按钮关掉。
      */
     var quickConnect: Boolean
-        get() = prefs.getBoolean(KEY_QUICK_CONNECT, false)
+        get() = prefs.getBoolean(KEY_QUICK_CONNECT, true)
         set(value) = prefs.edit { putBoolean(KEY_QUICK_CONNECT, value) }
 
     /**

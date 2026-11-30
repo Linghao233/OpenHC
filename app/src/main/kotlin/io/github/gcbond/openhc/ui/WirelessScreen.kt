@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -283,8 +284,15 @@ internal fun WirelessIdleButtons(
             PillButton(stringResource(R.string.action_reset_trust), actions.onResetTrustStore)
         // 正常空闲：设置里开了「首页显示『快速连接』」才在左边放它（拨上次那台），右边「开始连接」扫码。
         // 没开时「开始连接」独占一行。
+        // 两个按钮时整排的宽度、间距照上面两张卡片（[WAY_TILE_MAX]、[WAY_TILE_GAP]）排，各自一半，
+        // 这样「快速连接」和「开始连接」正好对在「扫码连接」「插线连接」两张卡片下面。
         else -> if (showQuickConnect) {
-            Row(horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 10.dp else 14.dp)) {
+            Row(
+                Modifier
+                    .widthIn(max = WAY_TILE_MAX * 2 + WAY_TILE_GAP)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(WAY_TILE_GAP),
+            ) {
                 PillButton(
                     stringResource(R.string.home_quick_connect),
                     actions.onQuickConnect,

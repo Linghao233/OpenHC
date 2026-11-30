@@ -349,8 +349,8 @@ private fun Ways(
     when {
         wiredOnly -> cable(Modifier.widthIn(max = WAY_TILE_MAX).fillMaxWidth())
         wide -> Row(
-            Modifier.widthIn(max = WAY_TILE_MAX * 2 + 20.dp).fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            Modifier.widthIn(max = WAY_TILE_MAX * 2 + WAY_TILE_GAP).fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(WAY_TILE_GAP),
         ) {
             scan(Modifier.weight(1f).fillMaxHeight())
             cable(Modifier.weight(1f).fillMaxHeight())
@@ -362,7 +362,9 @@ private fun Ways(
     }
 }
 
-private val WAY_TILE_MAX = 380.dp
+/** 两种连法并排时，每张卡片最宽多少、卡片之间空多少。空闲时下面那排按钮照这个宽度排，跟卡片对齐。 */
+internal val WAY_TILE_MAX = 380.dp
+internal val WAY_TILE_GAP = 20.dp
 
 /**
  * 一种连法：上面大图标，下面名称和一句话，居中。[switch] 不为空时摆在卡片右上角

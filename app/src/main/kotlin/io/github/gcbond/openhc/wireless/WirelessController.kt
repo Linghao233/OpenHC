@@ -988,10 +988,10 @@ class WirelessController(
         private val results = RunnerResults()
         val executor = WirelessPlatformExecutor(
             openRfcomm = { name, uuid, events -> RfcommServer(adapter, name, uuid, events, "OpenHC-Rfcomm-$id") },
-            dialRfcomm = { address, uuid, channel, events ->
+            dialRfcomm = { address, uuid, channel, secure, events ->
                 val byChannel = channel.takeUnless { DebugOverrides.forceRfcommSdp }
                 if (channel != null && byChannel == null) Log.i(TAG, "[$id] 调试开关：认证子通道改按 SDP 查")
-                RfcommClient(adapter, address, uuid, events, "OpenHC-Wireless-$id-dial", byChannel)
+                RfcommClient(adapter, address, uuid, events, "OpenHC-Wireless-$id-dial", byChannel, secure)
             },
             // 会话在手机认证通过后才要热点；无线开着时热点已经先开好留着，这里直接接手。之前排的「恢复车机 WiFi」作废。
             startHotspot = { events ->

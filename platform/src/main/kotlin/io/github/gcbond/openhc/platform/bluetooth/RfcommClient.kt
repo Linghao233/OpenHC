@@ -31,6 +31,12 @@ class RfcommClient(
     private val events: Events,
     private val threadName: String = "OpenHC-RfcommClient",
     private val channel: Int? = null,
+    /**
+     * 要加密链路（链路层加密 + 认证）。默认不加密：安卓 5.1 车机上手机接受的是不加密链路。
+     * 有的手机只认加密链路：不加密时要么 `connect()` 直接被拒（`read failed, socket might closed or timeout`），
+     * 要么连得上但一个字节不回、握手超时，这时用 [secure] = true 再连一次。
+     */
+    private val secure: Boolean = false,
 ) : RfcommEndpoint {
 
     /** 主动连接的事件，在连接线程上按顺序回调，回调里不要阻塞。 */
@@ -120,7 +126,7 @@ class RfcommClient(
             // 安卓 12 起停扫描要扫描权限；没有就不停，只是连得慢些。
         }
         val client = try {
-            openByChannel(device) ?: device.createInsecureRfcommSocketToServiceRecord(uuid)
+            openByChannel(device) ?: openBySdp(device)
         } catch (e: IOException) {
             return failConnect("建 socket 失败：${describe(e)}")
         } catch (e: SecurityException) {
@@ -166,6 +172,20 @@ class RfcommClient(
             null
         }
     }
+
+    /**
+     * 按 [uuid] 查手机的 SDP 记录再连。
+     *
+     * 加密和不加密是两条不同的路：不加密的 `createInsecureRfcommSocketToServiceRecord` 不会要求链路加密，
+     * 手机上如果只接受加密链路，就会出现「connect 直接被拒」或者「连得上但一个字节不回」。
+     */
+    private fun openBySdp(device: BluetoothDevice): BluetoothSocket =
+        if (secure) {
+            note("按 SDP 查 $uuid，走加密链路")
+            device.createRfcommSocketToServiceRecord(uuid)
+        } else {
+            device.createInsecureRfcommSocketToServiceRecord(uuid)
+        }
 
     private fun readLoop(client: BluetoothSocket) {
         val buffer = ByteArray(READ_BUFFER_BYTES)

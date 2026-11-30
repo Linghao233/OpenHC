@@ -29,6 +29,14 @@ class WirelessPreferences(context: Context) {
         set(value) = prefs.edit { putBoolean(KEY_CONNECT_ON_BLUETOOTH, value) }
 
     /**
+     * 首页显示「快速连接」按钮（默认关）：开着时首页在「开始连接」左边多一个「快速连接」，一点就拨上次连成功的那台手机。
+     * 有些车机（例如广播被系统拦掉的定制 ROM）走不通车机主动拨号，留着这个按钮只会让人点了失败，默认不显示。
+     */
+    var quickConnect: Boolean
+        get() = prefs.getBoolean(KEY_QUICK_CONNECT, false)
+        set(value) = prefs.edit { putBoolean(KEY_QUICK_CONNECT, value) }
+
+    /**
      * 无线方式选「WiFi 直连」（默认关，即车机开热点；试验）：手机认证通过后车机建 WiFi 直连组让手机加入、不开本地热点，
      * 优先 5 GHz。下一次无线连接生效（见 [usesWifiDirect]）。
      */
@@ -128,6 +136,7 @@ class WirelessPreferences(context: Context) {
 
         private const val FILE = "openhc-wireless"
         private const val KEY_WIRED_ONLY = "wired_only"
+        private const val KEY_QUICK_CONNECT = "quick_connect"
         private const val KEY_WIFI_DIRECT = "wifi_direct"
         private const val KEY_CAR_HOTSPOT = "car_hotspot"
         private const val KEY_CAR_HOTSPOT_NAME = "car_hotspot_name"

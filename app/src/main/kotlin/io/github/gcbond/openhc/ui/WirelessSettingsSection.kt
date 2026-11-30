@@ -40,6 +40,8 @@ internal class WirelessSettingsState(context: Context) {
         private set
     var connectOnBluetooth by mutableStateOf(prefs.connectOnBluetooth)
         private set
+    var quickConnect by mutableStateOf(prefs.quickConnect)
+        private set
     var wifiDirect by mutableStateOf(prefs.wifiDirect)
         private set
     var carHotspot by mutableStateOf(prefs.carHotspot)
@@ -86,6 +88,11 @@ internal class WirelessSettingsState(context: Context) {
         controller?.onConnectOnBluetoothChanged()
     }
 
+    fun changeQuickConnect(value: Boolean) {
+        quickConnect = value
+        prefs.quickConnect = value
+    }
+
 }
 
 @Composable
@@ -116,6 +123,18 @@ internal fun ConnectOnBluetoothSetting(state: WirelessSettingsState) {
         checked = state.connectOnBluetooth,
         description = stringResource(R.string.settings_wireless_connect_on_bt_hint),
         onCheckedChange = state::changeConnectOnBluetooth,
+    )
+}
+
+/** 首页显示「快速连接」（默认关）：开着时首页在「开始连接」左边多一个一键回连按钮。 */
+@Composable
+internal fun QuickConnectSetting(state: WirelessSettingsState) {
+    SwitchRow(
+        title = stringResource(R.string.settings_wireless_quick_connect),
+        summary = stringResource(R.string.settings_wireless_quick_connect_summary),
+        checked = state.quickConnect,
+        description = stringResource(R.string.settings_wireless_quick_connect_hint),
+        onCheckedChange = state::changeQuickConnect,
     )
 }
 

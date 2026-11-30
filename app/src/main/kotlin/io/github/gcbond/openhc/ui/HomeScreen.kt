@@ -141,6 +141,7 @@ internal fun HomeScreen(
                     carHotspot = carHotspot,
                     onModeSwitch = onModeSwitch,
                     lastPhone = prefs.lastPhone,
+                    quickConnect = prefs.quickConnect,
                     fillHeight = fill,
                     wide = wide,
                     modifier = (if (fill) Modifier.weight(1f) else Modifier)
@@ -183,6 +184,7 @@ private fun ConnectCard(
     carHotspot: Boolean,
     onModeSwitch: (Boolean) -> Unit,
     lastPhone: String?,
+    quickConnect: Boolean,
     fillHeight: Boolean,
     wide: Boolean,
     modifier: Modifier,
@@ -225,8 +227,8 @@ private fun ConnectCard(
                         onSwitchScan = { onModeSwitch(!wifiDirect) },
                     )
                 },
-                body = { IdleLines(wireless, wiredOnly, wifiDirect, carHotspot, lastPhone) },
-                buttons = { IdleButtons(wired, wireless, identityLoaded, wiredOnly, actions, wirelessActions) },
+                body = { IdleLines(wireless, wiredOnly, wifiDirect, carHotspot, lastPhone, quickConnect) },
+                buttons = { IdleButtons(wired, wireless, identityLoaded, wiredOnly, actions, wirelessActions, quickConnect) },
                 buttonsFirst = true,
             )
         }
@@ -438,21 +440,24 @@ private fun IdleLines(
     wifiDirect: Boolean,
     carHotspot: Boolean,
     lastPhone: String?,
+    quickConnect: Boolean,
 ) {
     if (wiredOnly) {
         Line(stringResource(R.string.home_connect_wired_only_note), Palette.Muted)
     } else {
         Line(stringResource(R.string.wireless_tagline) + " " + wirelessNetworkText(wireless, wifiDirect), Palette.Muted)
-        // 「快速连接」拨的是哪台：连成功过一次以后才写得出名字，之前提示先扫码连一次。
-        val context = LocalContext.current
-        Line(
-            if (lastPhone != null) {
-                stringResource(R.string.home_quick_connect_note, PhoneLabel.of(context, lastPhone))
-            } else {
-                stringResource(R.string.home_quick_connect_none)
-            },
-            Palette.Muted,
-        )
+        // 「快速连接」只在设置里开了才显示，说明也只在这时写：拨的是哪台，连成功过一次以后才写得出名字。
+        if (quickConnect) {
+            val context = LocalContext.current
+            Line(
+                if (lastPhone != null) {
+                    stringResource(R.string.home_quick_connect_note, PhoneLabel.of(context, lastPhone))
+                } else {
+                    stringResource(R.string.home_quick_connect_none)
+                },
+                Palette.Muted,
+            )
+        }
         if (!carHotspot) {
             Line(
                 stringResource(if (wifiDirect) R.string.home_scan_direct_note else R.string.home_scan_hotspot_note),
@@ -506,6 +511,7 @@ private fun IdleButtons(
     wiredOnly: Boolean,
     actions: HomeActions,
     wirelessActions: WirelessActions,
+    showQuickConnect: Boolean,
 ) {
     when {
         wired.notice == Notice.VpnConsentRequired -> PillButton(stringResource(R.string.action_grant_vpn), actions.onGrantVpn, wide = true)
@@ -517,7 +523,7 @@ private fun IdleButtons(
             if (plugged) {
                 PillButton(stringResource(R.string.home_connect_plugged), actions.onStart, primary = wiredOnly, wide = wiredOnly)
             }
-            if (!wiredOnly) WirelessIdleButtons(wireless, identityLoaded, wirelessActions)
+            if (!wiredOnly) WirelessIdleButtons(wireless, identityLoaded, wirelessActions, showQuickConnect)
         }
     }
 }

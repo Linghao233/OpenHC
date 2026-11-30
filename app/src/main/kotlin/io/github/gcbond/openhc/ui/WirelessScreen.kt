@@ -254,7 +254,12 @@ internal fun WirelessActiveButtons(state: WirelessUiState, actions: WirelessActi
 
 /** 空闲时的按钮：「开始连接」；缺权限、蓝牙没开等时换成去处理的按钮。 */
 @Composable
-internal fun WirelessIdleButtons(state: WirelessUiState, identityLoaded: Boolean, actions: WirelessActions) {
+internal fun WirelessIdleButtons(
+    state: WirelessUiState,
+    identityLoaded: Boolean,
+    actions: WirelessActions,
+    showQuickConnect: Boolean,
+) {
     val start = stringResource(R.string.home_connect_start)
     when (val notice = state.notice) {
         is WirelessNotice.PermissionsDenied -> if (notice.permanently) {
@@ -276,15 +281,20 @@ internal fun WirelessIdleButtons(state: WirelessUiState, identityLoaded: Boolean
             PillButton(stringResource(R.string.wireless_action_fill_bt), actions.onOpenSettings)
         is WirelessNotice.TrustStoreCorrupt ->
             PillButton(stringResource(R.string.action_reset_trust), actions.onResetTrustStore)
-        // 正常空闲：左边「快速连接」拨上次那台，右边「开始连接」扫码。两个按钮等宽各占一半。
-        else -> Row(horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 10.dp else 14.dp)) {
-            PillButton(
-                stringResource(R.string.home_quick_connect),
-                actions.onQuickConnect,
-                modifier = Modifier.weight(1f),
-                primary = false,
-            )
-            PillButton(start, actions.onStart, modifier = Modifier.weight(1f), enabled = identityLoaded)
+        // 正常空闲：设置里开了「首页显示『快速连接』」才在左边放它（拨上次那台），右边「开始连接」扫码。
+        // 没开时「开始连接」独占一行。
+        else -> if (showQuickConnect) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 10.dp else 14.dp)) {
+                PillButton(
+                    stringResource(R.string.home_quick_connect),
+                    actions.onQuickConnect,
+                    modifier = Modifier.weight(1f),
+                    primary = false,
+                )
+                PillButton(start, actions.onStart, modifier = Modifier.weight(1f), enabled = identityLoaded)
+            }
+        } else {
+            PillButton(start, actions.onStart, enabled = identityLoaded)
         }
     }
 }

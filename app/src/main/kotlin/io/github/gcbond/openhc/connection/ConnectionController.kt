@@ -324,7 +324,8 @@ class ConnectionController(context: Context) {
         } catch (e: IOException) {
             return block(Notice.TrustStoreUnavailable(e.message ?: e.javaClass.simpleName))
         }
-        val bluetooth = BluetoothAddressPolicy.choose(DeviceInfo.systemBluetoothAddress(app), settings.manualBluetoothAddress)
+        // 和设置页那一行显示的是同一个函数：设置页看到哪个地址，这里就用哪个。
+        val bluetooth = DeviceInfo.bluetoothChoice(app, settings.manualBluetoothAddress)
         val fullScreen = settings.fullScreen
         val display = try {
             DisplayPlan.resolve(DisplayArea.screenFor(app, fullScreen), ResolutionChoice.Auto, settings.fps, settings.uiScalePercent)

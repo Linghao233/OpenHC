@@ -482,16 +482,12 @@ class WirelessController(
             is IdentityLoader.Result.Invalid ->
                 return blocked(kind, WirelessNotice.IdentityInvalid(loaded.reason), AutoHold.IDENTITY_MISSING)
         }
-        // 二维码、握手、认证里的车机身份都由它推出，必须是真实地址：读不到就只能让车主填。
-        val systemAddress = DeviceInfo.systemBluetoothAddress()
-        val bluetooth = BluetoothAddressPolicy.chooseForWireless(systemAddress, settings.manualBluetoothAddress)
+        // 二维码、握手、认证里的车机身份都由它推出。**和设置页那一行显示的是同一个函数**，
+        // 设置页看到的是哪个地址，这里就一定是哪个地址（手填的优先，没填才用系统读到的）。
+        val bluetooth = DeviceInfo.bluetoothChoice(app, settings.manualBluetoothAddress)
         val address = bluetooth.address
             ?: return blocked(kind, WirelessNotice.BluetoothAddressMissing, AutoHold.BLUETOOTH_ADDRESS_MISSING)
-        // 无线用系统里读到的真实地址；手填的只在读不到时用。手填的像编出来的地址时，界面提醒一句。
-        val manual = BluetoothAddressPolicy.normalize(settings.manualBluetoothAddress)
-        if (bluetooth.source == BluetoothSource.SYSTEM_PROPERTY && manual != null && manual != address) {
-            Log.i(TAG, "手填的蓝牙地址和系统里读到的不同：无线用系统里的真实地址，手填的只用于有线")
-        }
+        // 手填的像编出来的地址时，界面提醒一句。
         val addressMismatch = bluetooth.source == BluetoothSource.MANUAL && BluetoothAddressPolicy.isLocallyAdministered(address)
         if (addressMismatch) {
             Log.w(TAG, "读不到系统里的蓝牙地址，用的是手填的；它像是编出来的地址，不是车机真实地址时扫码后不会有反应")
@@ -573,7 +569,7 @@ class WirelessController(
         Log.i(
             TAG,
             "第 ${current.id} 次无线连接（${when (kind) { Kind.AUTO -> "等已配对的手机回连"; Kind.RECONNECT -> "车机主动回连"; Kind.MANUAL -> "用户开始" }}）：" +
-                "蓝牙地址来源 ${bluetooth.source}，deviceId ${config.deviceId.take(4)}…，" +
+                "蓝牙地址 $address（来源 ${bluetooth.source}），deviceId ${config.deviceId.take(4)}…，" +
                 "画布 ${display.width}x${display.height}@${display.fps} dpi ${display.dpi}（界面大小 ${settings.uiScalePercent}%），系统 ${Build.VERSION.SDK_INT}，$wifi，" +
                 "已配对手机 ${trustStore.peerCount} 台，声音 ${audio ?: "关"}，手机加入的网络 ${when { carHotspot != null -> "车机自带热点（$carHotspot${if (carHotspotAutoOpen) "，自动打开" else ""}）"; directGroup -> "WiFi 直连组"; else -> "本地热点" }}，" +
                 "广播 ${beacon?.let { "开（重新发布 ${it.republishMillis / 1000} 秒，GATT ${if (it.gatt) "开" else "关"}${if (it.declareRandomAddress) "，声明随机地址" else ""}）" } ?: "不发"}" +
@@ -853,7 +849,7 @@ class WirelessController(
     private fun reconnectConditions(forDial: Boolean = false): ReconnectPolicy.Conditions {
         val adapter = BluetoothStatus.adapter(app)
         val sdk = Build.VERSION.SDK_INT
-        val address = BluetoothAddressPolicy.chooseForWireless(DeviceInfo.systemBluetoothAddress(), settings.manualBluetoothAddress).address
+        val address = DeviceInfo.bluetoothChoice(app, settings.manualBluetoothAddress).address
         return ReconnectPolicy.Conditions(
             enabled = forDial || wirelessPrefs.connectOnBluetooth,
             wiredOnly = wirelessPrefs.wiredOnly,

@@ -82,6 +82,16 @@ internal object DeviceInfo {
     private fun usable(raw: String?): String? = BluetoothAddressPolicy.normalize(raw)
 
     /**
+     * 车机蓝牙地址：**设置页显示的和连接时用的都走这一个函数**，两边永远一致。
+     *
+     * 设置页那一行「车机蓝牙地址」显示的就是它，连接（有线 / 无线 / 车机主动拨手机）用的也是它。
+     * 所以车主在设置页看到的地址就是真正会用在连接里的地址，不需要再去猜这个值是从系统读到的还是手填的——
+     * 手填的优先，没填才用系统读到的，规则只有 [BluetoothAddressPolicy.choose] 一处。
+     */
+    fun bluetoothChoice(context: Context?, manual: String?): BluetoothChoice =
+        BluetoothAddressPolicy.choose(systemBluetoothAddress(context), manual)
+
+    /**
      * 把所有能读到的蓝牙地址候选都列出来（含来源名），给设置页「自动读取」做诊断用。
      *
      * [systemBluetoothAddress] 只返回第一个能用的值；一旦那个值其实是错的（例如某个厂商属性里存的是别的设备的地址），

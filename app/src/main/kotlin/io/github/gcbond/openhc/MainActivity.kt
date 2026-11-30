@@ -57,6 +57,8 @@ import io.github.gcbond.openhc.ui.WirelessActions
 import io.github.gcbond.openhc.ui.pendingSettingsSnapshot
 import io.github.gcbond.openhc.wireless.WirelessController
 import io.github.gcbond.openhc.wireless.WirelessPhase
+import io.github.gcbond.openhc.settings.WirelessPreferences
+import io.github.gcbond.openhc.wireless.PhoneLabel
 import io.github.gcbond.openhc.wireless.WirelessStartFlow
 
 /**
@@ -338,6 +340,17 @@ private fun AppRoot(
         settingsOnEntry = pendingSettingsSnapshot(context, settings)
         screen = Screen.SETTINGS
     }
+    // 首页「快速连接」：和设置页「车机主动连接」走同一套（[WirelessController.reconnectPhone]），
+    // 区别只是不用车主手选——直接拨上次连成功的那台手机。还没连成功过任何手机时不拨，只提示先扫码连一次。
+    val quickConnect = {
+        val last = WirelessPreferences(context).lastPhone
+        if (last == null) {
+            Toast.makeText(context, R.string.home_quick_connect_none, Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(context, context.getString(R.string.home_quick_connect_toast, PhoneLabel.of(context, last)), Toast.LENGTH_LONG).show()
+            wireless.reconnectPhone(last, "首页快速连接")
+        }
+    }
 
     LaunchedEffect(state.phase, state.attempt, wState.phase, wState.attempt) {
         when {
@@ -399,6 +412,7 @@ private fun AppRoot(
                 onOpenWriteSettings = wirelessStart::openWriteSettings,
                 onEnableBluetooth = wirelessStart::requestEnableBluetooth,
                 onResetTrustStore = wireless::resetTrustStoreAndStart,
+                onQuickConnect = quickConnect,
             ),
             onShowProjection = {
                 if (state.phase == Phase.PROJECTING) {

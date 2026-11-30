@@ -50,6 +50,8 @@ internal class WirelessActions(
     val onOpenWriteSettings: () -> Unit,
     val onEnableBluetooth: () -> Unit,
     val onResetTrustStore: () -> Unit,
+    /** 首页「快速连接」：不弹选手机，直接拨上次连成功的那台（和设置页「车机主动连接」同一套动作）。 */
+    val onQuickConnect: () -> Unit,
 )
 
 /**
@@ -274,6 +276,15 @@ internal fun WirelessIdleButtons(state: WirelessUiState, identityLoaded: Boolean
             PillButton(stringResource(R.string.wireless_action_fill_bt), actions.onOpenSettings)
         is WirelessNotice.TrustStoreCorrupt ->
             PillButton(stringResource(R.string.action_reset_trust), actions.onResetTrustStore)
-        else -> PillButton(start, actions.onStart, enabled = identityLoaded, wide = true)
+        // 正常空闲：左边「快速连接」拨上次那台，右边「开始连接」扫码。两个按钮等宽各占一半。
+        else -> Row(horizontalArrangement = Arrangement.spacedBy(if (LocalCompact.current) 10.dp else 14.dp)) {
+            PillButton(
+                stringResource(R.string.home_quick_connect),
+                actions.onQuickConnect,
+                modifier = Modifier.weight(1f),
+                primary = false,
+            )
+            PillButton(start, actions.onStart, modifier = Modifier.weight(1f), enabled = identityLoaded)
+        }
     }
 }

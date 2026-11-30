@@ -348,7 +348,8 @@ private fun AppRoot(
             Toast.makeText(context, R.string.home_quick_connect_none, Toast.LENGTH_LONG).show()
         } else {
             Toast.makeText(context, context.getString(R.string.home_quick_connect_toast, PhoneLabel.of(context, last)), Toast.LENGTH_LONG).show()
-            wireless.reconnectPhone(last, "首页快速连接")
+            // 走 WirelessStartFlow：它先补权限（缺权限时申请完再拨），直接调 controller 会绕过这一步。
+            wirelessStart.reconnect(last, "首页快速连接")
         }
     }
 
@@ -434,7 +435,8 @@ private fun AppRoot(
                 // 「让车机连这台手机」：先回首页（连接码、进度都在首页显示），再让车机主动拨这台手机。
                 onReconnectPhone = { address ->
                     screen = Screen.HOME
-                    wireless.reconnectPhone(address, "设置页手动选手机")
+                    // 走 WirelessStartFlow：它先补运行时权限，缺权限时申请完再拨。
+                    wirelessStart.reconnect(address, "设置页手动选手机")
                 },
                 onBack = closeSettings,
             )

@@ -31,6 +31,9 @@ internal class WirelessStartFlow(
     private val settings by lazy { AppSettings(activity) }
     private val wirelessPrefs by lazy { WirelessPreferences(activity) }
 
+    /** 拨号前在等权限结果：拿到了接着拨这台（地址 to 来源）。 */
+    private var pendingReconnect: Pair<String, String>? = null
+
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         onPermissionResult()
     }
@@ -77,11 +80,45 @@ internal class WirelessStartFlow(
         }
     }
 
+    /**
+     * 「车机主动连接」/首页「快速连接」：拨指定的那台手机。先补运行时权限，缺权限时申请完再拨
+     * （[onPermissionResult] 里接着拨）。
+     */
+    fun reconnect(address: String, why: String = "设置页指定") {
+        val sdk = Build.VERSION.SDK_INT
+        if (WirelessPermissions.needsWriteSettings(sdk) && !canWriteSettings()) {
+            Log.i(TAG, "安卓 8.0 以下开热点要「修改系统设置」：拉起系统设置页")
+            controller().reportBlocked(WirelessNotice.WriteSettingsRequired)
+            openWriteSettings()
+            return
+        }
+        val missing = WirelessPermissions.missing(sdk, ::granted)
+        if (missing.isEmpty()) {
+            controller().reconnectPhone(address, why)
+            return
+        }
+        pendingReconnect = address to why
+        Log.i(TAG, "申请权限（拨号前）：${missing.joinToString()}")
+        try {
+            launcher.launch(missing.toTypedArray())
+        } catch (e: ActivityNotFoundException) {
+            pendingReconnect = null
+            controller().reportBlocked(WirelessNotice.StartFailed("系统没有权限申请页"))
+        }
+    }
+
     private fun onPermissionResult() {
         val denied = WirelessPermissions.afterRequest(Build.VERSION.SDK_INT, ::granted) {
             activity.shouldShowRequestPermissionRationale(it)
         }
         if (denied == null) {
+            // 是「车机主动连接」/「快速连接」申请完权限回来的：接着拨那台手机，不是开始扫码连接。
+            val pending = pendingReconnect
+            if (pending != null) {
+                pendingReconnect = null
+                controller().reconnectPhone(pending.first, pending.second)
+                return
+            }
             controller().start()
         } else {
             Log.i(TAG, "权限没有给全：$denied")

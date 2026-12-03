@@ -80,8 +80,10 @@ android {
         // 412：无线路径创建了 MicInput 却从没 attach，车机麦克风采到数据一个字节都没送出去。
         // 413：微信语音期间控制连接和数据连接在送同一份声音，两个播放器各放一遍（糊、闷、像被压住），
         // 数据连接在送时丢掉控制连接那一路（ControlAudioSupersede）。
-        versionCode = 413
-        versionName = "0.3.4-android6"
+        // 414（0.3.5）：把 407~413 这几项一起发出去——GitHub 上 android6 最新是 0.3.4（v406），
+        // 这次按 0.3.5 递增；内容与 407~413 相同，没有额外代码改动。
+        versionCode = 414
+        versionName = "0.3.5-android6"
     }
 
     sourceSets {
